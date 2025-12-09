@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>KKS AIアシスタント</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+
+    h2 {
+      margin-bottom: 10px;
+    }
+
+    #chatContainer {
+      width: 520px;
+      background: white;
+      padding: 15px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    #chatLog {
+      margin-top: 15px;
+      padding: 10px;
+      border: 1px solid #ccc;
+      height: 300px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      background: #fafafa;
+      font-size: 14px;
+    }
+
+    .user { color: #0066ff; font-weight: bold; margin-bottom: 5px; }
+    .bot  { color: #009933; font-weight: bold; margin-bottom: 5px; }
+    .error { color: red; font-weight: bold; margin-bottom: 5px; }
+
+    #userInput {
+      width: 340px;
+      padding: 8px;
+    }
+
+    #sendBtn {
+      padding: 8px 15px;
+      margin-left: 5px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<h2>🤖 KKS AIアシスタント</h2>
+
+<div id="chatContainer">
+  
+  <input id="userInput" type="text" placeholder="質問を入力">
+  <button id="sendBtn">送信</button>
+
+  <div id="chatLog"></div>
+
+</div>
+
+<script>
+const API_URL = "https://jun5dfsg57.execute-api.ap-northeast-1.amazonaws.com/test2/chat";
+
+// ページ読み込み時に入力欄へフォーカス
+window.onload = () => {
+    document.getElementById("userInput").focus();
+};
+
+// 送信ボタン
+document.getElementById("sendBtn").addEventListener("click", sendMessage);
+
+// Enter キーで送信
+document.getElementById("userInput").addEventListener("keydown", function(e){
+    if (e.key === "Enter") sendMessage();
+});
+
+async function sendMessage() {
+    const query = document.getElementById("userInput").value.trim();
+    if (!query) return;
+
+    appendLog("あなた", query, "user");
+
+    document.getElementById("userInput").value = "";
+    document.getElementById("userInput").focus();
+
+    try {
+        const url = API_URL + "?q=" + encodeURIComponent(query);
+        const res = await fetch(url);
+
+        // API が壊れたとき用
+        if (!res.ok) {
+            appendLog("エラー", "API応答エラー: " + res.status, "error");
+            return;
+        }
+
+        const json = await res.json();
+
+        if (json.answer) {
+            appendLog("Bot", json.answer, "bot");
+        } else {
+            appendLog("Bot", "応答を解析できませんでした。", "error");
+        }
+
+    } catch (e) {
+        appendLog("通信エラー", e.message, "error");
+    }
+}
+
+function appendLog(sender, message, cssClass) {
+    const log = document.getElementById("chatLog");
+    log.innerHTML += `<div class="${cssClass}">${sender}: ${message}</div>`;
+    log.scrollTop = log.scrollHeight;
+}
+</script>
+
+</body>
+</html>
